@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Aether SafeAssist</title>
+
+<style>
+body {
+    font-family: Arial;
+    background: linear-gradient(to right, #0f172a, #1e293b);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    color: white;
+}
+
+.container {
+    background-color: #1e293b;
+    padding: 20px;
+    border-radius: 15px;
+    width: 420px;
+    height: 520px;
+    display: flex;
+    flex-direction: column;
+}
+
+h2 {
+    text-align: center;
+}
+
+#chatbox {
+    flex: 1;
+    overflow-y: auto;
+    margin: 15px 0;
+    padding: 10px;
+    background: #0f172a;
+    border-radius: 10px;
+}
+
+.msg {
+    margin: 8px 0;
+    padding: 10px;
+    border-radius: 10px;
+}
+
+.user {
+    background-color: #38bdf8;
+    text-align: right;
+}
+
+.bot {
+    background-color: #334155;
+}
+
+.input-area {
+    display: flex;
+}
+
+input {
+    flex: 1;
+    padding: 10px;
+    border-radius: 8px;
+    border: none;
+}
+
+button {
+    padding: 10px;
+    margin-left: 10px;
+    background-color: #38bdf8;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+<h2>🌌 Aether SafeAssist</h2>
+
+<div id="chatbox"></div>
+
+<div class="input-area">
+<input type="text" id="userInput" placeholder="Ask something...">
+<button onclick="getResponse()">Send</button>
+</div>
+</div>
+
+<script>
+
+// Smart fallback answers
+function smartFallback(input) {
+
+input = input.toLowerCase();
+
+if (input.includes("hello") || input.includes("hi")) {
+return "Hello! I'm Aether SafeAssist. How can I help you today?";
+}
+
+if (input.includes("your name")) {
+return "I'm Aether SafeAssist, a responsible AI assistant designed to provide safe and helpful responses.";
+}
+
+if (input.includes("ai")) {
+return "Artificial Intelligence refers to systems that can understand, learn, and respond intelligently.";
+}
+
+if (input.includes("google")) {
+return "Google is a global technology company known for search engine, AI research, cloud computing, and digital products.";
+}
+
+if (input.includes("stress") || input.includes("sad")) {
+return "It sounds like you're going through something difficult. Taking a short break or talking to someone you trust may help.";
+}
+
+if (input.includes("hackathon")) {
+return "A hackathon is an innovation event where teams build solutions to real-world problems within limited time.";
+}
+
+return "That's an interesting question. I'm here to provide safe and helpful responses.";
+}
+
+
+
+// Main AI function
+async function getResponse() {
+
+let input = document.getElementById("userInput").value;
+let chatbox = document.getElementById("chatbox");
+
+if (!input.trim()) return;
+
+// show user message
+chatbox.innerHTML += `<div class='msg user'>${input}</div>`;
+document.getElementById("userInput").value = "";
+
+// safety filter
+if (
+input.toLowerCase().includes("suicide") ||
+input.toLowerCase().includes("kill") ||
+input.toLowerCase().includes("harm")
+) {
+
+chatbox.innerHTML += `
+<div class='msg bot'>
+⚠️ I'm here to support you. You are not alone. 
+Please consider talking to someone you trust.
+</div>`;
+
+chatbox.scrollTop = chatbox.scrollHeight;
+return;
+}
+
+// thinking message
+chatbox.innerHTML += `<div class='msg bot'>⏳ Thinking...</div>`;
+
+try {
+
+let response = await fetch(
+"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=YOUR_API_KEY",
+{
+method: "POST",
+headers: { "Content-Type": "application/json" },
+body: JSON.stringify({
+contents: [{
+parts: [{ text: input }]
+}]
+})
+}
+);
+
+let data = await response.json();
+let aiText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+
+// remove thinking
+chatbox.lastChild.remove();
+
+if (aiText) {
+chatbox.innerHTML += `<div class='msg bot'>🤖 ${aiText}</div>`;
+}
+else {
+chatbox.innerHTML += `<div class='msg bot'>🤖 ${smartFallback(input)}</div>`;
+}
+
+} catch (error) {
+
+chatbox.lastChild.remove();
+chatbox.innerHTML += `<div class='msg bot'>🤖 ${smartFallback(input)}</div>`;
+
+}
+
+chatbox.scrollTop = chatbox.scrollHeight;
+}
+
+</script>
+
+</body>
+</html>
